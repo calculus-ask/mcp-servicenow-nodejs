@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "snow-mcp.fullname" . }}
+  labels:
+    {{- include "snow-mcp.labels" . | nindent 4 }}
+data:
+  # ServiceNow Instance Configuration
+  SERVICENOW_INSTANCE_URL: {{ .Values.servicenow.instance.url | quote }}
+  SERVICENOW_AUTH_TYPE: {{ .Values.servicenow.auth.type | quote }}
+  
+  # OAuth Configuration
+  {{- if eq .Values.servicenow.auth.type "oauth" }}
+  SERVICENOW_OAUTH_GRANT_TYPE: {{ .Values.servicenow.auth.oauth.grantType | quote }}
+  SERVICENOW_CLIENT_ID: {{ .Values.servicenow.auth.oauth.clientId | quote }}
+  SERVICENOW_OAUTH_SCOPE: {{ .Values.servicenow.auth.oauth.scope | quote }}
+  SERVICENOW_OAUTH_AUTH_URL: {{ .Values.servicenow.auth.oauth.authorizationUrl | quote }}
+  SERVICENOW_OAUTH_TOKEN_URL: {{ .Values.servicenow.auth.oauth.tokenUrl | quote }}
+  {{- end }}
+  
+  # Basic Auth Configuration
+  {{- if eq .Values.servicenow.auth.type "basic" }}
+  SERVICENOW_USERNAME: {{ .Values.servicenow.auth.basic.username | quote }}
+  {{- end }}
+  
+  # Server Configuration
+  PORT: {{ .Values.server.port | quote }}
+  DEBUG: {{ .Values.server.debug | quote }}
+  
+  # Optional ServiceNow Docs Configuration
+  HAPPY_DOCS_ENABLE_LOCAL_INDEX: {{ .Values.docs.enableLocalIndex | quote }}
+  HAPPY_DOCS_CACHE_DIR: {{ .Values.docs.cacheDir | quote }}
+  HAPPY_DOCS_ENABLE_VECTOR: {{ .Values.docs.enableVector | quote }}
+  HAPPY_DOCS_EMBEDDING_PROVIDER: {{ .Values.docs.embeddingProvider | quote }}
+
+# Made with Bob

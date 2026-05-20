@@ -1,0 +1,22 @@
+apiVersion: v2
+name: snow-mcp
+description: ServiceNow MCP Server - Model Context Protocol server for ServiceNow platform with OAuth2 support
+type: application
+version: 3.2.3
+appVersion: "3.2.3"
+keywords:
+  - mcp
+  - model-context-protocol
+  - servicenow
+  - itsm
+  - oauth2
+  - automation
+maintainers:
+  - name: Happy Technologies LLC
+    url: https://github.com/Happy-Technologies-LLC/happy-platform-mcp
+sources:
+  - https://github.com/Happy-Technologies-LLC/happy-platform-mcp
+home: https://github.com/Happy-Technologies-LLC/happy-platform-mcp
+icon: https://raw.githubusercontent.com/Happy-Technologies-LLC/happy-platform-mcp/main/assets/logo.svg
+
+# Made with Bob

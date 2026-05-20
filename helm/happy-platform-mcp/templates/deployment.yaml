@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "snow-mcp.fullname" . }}
+  labels:
+    {{- include "snow-mcp.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "snow-mcp.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "snow-mcp.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "snow-mcp.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: {{ .Chart.Name }}
+        securityContext:
+          {{- toYaml .Values.securityContext | nindent 12 }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.service.targetPort }}
+          protocol: TCP
+        env:
+        # Load configuration from ConfigMap
+        - name: SERVICENOW_INSTANCE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_INSTANCE_URL
+        - name: SERVICENOW_AUTH_TYPE
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_AUTH_TYPE
+        {{- if eq .Values.servicenow.auth.type "oauth" }}
+        # OAuth Configuration
+        - name: SERVICENOW_OAUTH_GRANT_TYPE
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_OAUTH_GRANT_TYPE
+        - name: SERVICENOW_CLIENT_ID
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_CLIENT_ID
+        - name: SERVICENOW_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "snow-mcp.secretName" . }}
+              key: SERVICENOW_CLIENT_SECRET
+        - name: SERVICENOW_OAUTH_SCOPE
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_OAUTH_SCOPE
+        - name: SERVICENOW_OAUTH_AUTH_URL
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_OAUTH_AUTH_URL
+        - name: SERVICENOW_OAUTH_TOKEN_URL
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_OAUTH_TOKEN_URL
+        {{- end }}
+        {{- if eq .Values.servicenow.auth.type "basic" }}
+        # Basic Auth Configuration
+        - name: SERVICENOW_USERNAME
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: SERVICENOW_USERNAME
+        - name: SERVICENOW_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "snow-mcp.secretName" . }}
+              key: SERVICENOW_PASSWORD
+        {{- end }}
+        # Server Configuration
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: PORT
+        - name: DEBUG
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: DEBUG
+        # Optional ServiceNow Docs Configuration
+        - name: HAPPY_DOCS_ENABLE_LOCAL_INDEX
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: HAPPY_DOCS_ENABLE_LOCAL_INDEX
+        - name: HAPPY_DOCS_CACHE_DIR
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: HAPPY_DOCS_CACHE_DIR
+        - name: HAPPY_DOCS_ENABLE_VECTOR
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: HAPPY_DOCS_ENABLE_VECTOR
+        - name: HAPPY_DOCS_EMBEDDING_PROVIDER
+          valueFrom:
+            configMapKeyRef:
+              name: {{ include "snow-mcp.fullname" . }}
+              key: HAPPY_DOCS_EMBEDDING_PROVIDER
+        livenessProbe:
+          {{- toYaml .Values.livenessProbe | nindent 12 }}
+        readinessProbe:
+          {{- toYaml .Values.readinessProbe | nindent 12 }}
+        resources:
+          {{- toYaml .Values.resources | nindent 12 }}
+        {{- with .Values.volumeMounts }}
+        volumeMounts:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+
+# Made with Bob
